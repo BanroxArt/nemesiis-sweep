@@ -8,6 +8,7 @@ from hypothesis import strategies as st
 from nemesiissweep import iislog
 from nemesiissweep.indicators import IOC_IPS
 from nemesiissweep.model import Coverage, Severity
+from nemesiissweep.rules import corroborate, make
 
 from .conftest import exploit_uri, w3c_line, write_w3c
 
@@ -75,11 +76,26 @@ def test_httperr_cs_uri(tmp_path: Path) -> None:
     assert any("HTTPERR" in n for n in cov.notes)
 
 
-def test_answered_500_is_high(tmp_path: Path) -> None:
+def test_lone_answered_500_is_a_lead_not_a_finding_of_compromise(tmp_path: Path) -> None:
     p = write_w3c(tmp_path / "a.log", [w3c_line("2026-12-09T08:00:00", exploit_uri(), status=500)])
     found = iislog.analyse([p], Coverage())
     assert rules(found) == ["NSW100", "NSW102"]
-    assert next(f for f in found if f.rule_id == "NSW102").severity is Severity.HIGH
+    assert all(f.severity is Severity.MEDIUM for f in found)
+    assert "do not say whether a patched" in next(f for f in found if f.rule_id == "NSW102").detail
+
+
+def test_corroboration_raises_web_rules_only_with_independent_backing() -> None:
+    web = [make("NSW102", "w", "d"), make("NSW103", "w", "d")]
+    assert [f.severity for f in web] == [Severity.MEDIUM, Severity.MEDIUM]
+    corroborate(web)  # nothing else: unchanged
+    assert [f.severity for f in web] == [Severity.MEDIUM, Severity.MEDIUM]
+    weak = [*web, make("NSW413", "e", "d"), make("NSW501", "a", "d"), make("NSW100", "w", "d")]
+    corroborate(weak)  # ordinary-cause findings do not back them up
+    assert [f.severity for f in weak[:2]] == [Severity.MEDIUM, Severity.MEDIUM]
+    strong = [*web, make("NSW208", "l", "d")]
+    corroborate(strong)
+    assert [f.severity for f in strong[:2]] == [Severity.HIGH, Severity.HIGH]
+    assert "NSW208" in strong[0].detail
 
 
 def test_lockout_then_404(tmp_path: Path) -> None:

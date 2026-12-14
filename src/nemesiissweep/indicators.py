@@ -52,7 +52,7 @@ INDICATORS: tuple[Indicator, ...] = (
         "Attacker contact in the ransom note",
     ),
     Indicator("file_extension", ".sorry", "Encrypted files (temporary files use .tmpab and .tmpac)"),
-    Indicator("account", "nmsadm", "Hidden local administrator (cluster 1)"),
+    Indicator("account", "nmsadm", "Local administrator Unit 42 calls hidden (cluster 1)"),
     Indicator("file_name", "iisexpress_worker.exe", "Renamed XMRig miner run from ASPNET_Cache (cluster 3)"),
 )
 

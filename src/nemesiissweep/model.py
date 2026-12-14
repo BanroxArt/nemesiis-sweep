@@ -67,3 +67,11 @@ class Coverage:
 
     def add_input(self, kind: str, n: int = 1) -> None:
         self.inputs[kind] = self.inputs.get(kind, 0) + n
+
+    #: Counters of files and directories opened. Opening a file is not reading anything from it.
+    CONTAINERS = frozenset({"listing files", "event files", "web log files", "copied directories"})
+
+    @property
+    def read_anything(self) -> bool:
+        """True when at least one record, line, path, file or account was actually read."""
+        return any(n for k, n in self.inputs.items() if k not in self.CONTAINERS)

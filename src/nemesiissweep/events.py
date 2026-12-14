@@ -24,7 +24,7 @@ from . import textio
 from .errors import InputError
 from .indicators import TASK_PATH, ioc_hits
 from .model import Coverage, Finding, Severity
-from .redact import excerpt
+from .redact import excerpt, redact_secrets
 from .rules import ESCALATE_UNDER_W3WP, make
 from .timeutil import iso, parse_time
 from .winpath import basename
@@ -262,8 +262,14 @@ def analyse(paths: Iterable[Path], coverage: Coverage, since: datetime) -> list[
     for p in paths:
         got = read_events(p)
         events.extend(got)
+        usable = [e for e in got if e.eid is not None or e.image or e.cmd or e.task]
         coverage.add_input("event files")
-        coverage.add_input("events", len(got))
+        coverage.add_input("events", len(usable))
+        if got and not usable:
+            coverage.skipped.append(
+                f"{p.name}: {len(got)} record(s) but none with an event ID, image, command line or task "
+                "name, so none could be checked"
+            )
     procs = [e for e in events if e.is_process]
     if events and not procs:
         coverage.skipped.append("NSW400-NSW412 need process creation events (Sysmon 1 or Security 4688)")
@@ -279,7 +285,7 @@ def analyse(paths: Iterable[Path], coverage: Coverage, since: datetime) -> list[
         if under and rule_id in ESCALATE_UNDER_W3WP:
             severity = Severity.HIGH
             detail += "; descends from w3wp.exe"
-        text = e.cmd or e.image or e.task or e.target
+        text = redact_secrets(e.cmd or e.image or e.task or e.target)
         key = (rule_id, e.host, text.lower())
         if key in seen:
             seen[key].count += 1

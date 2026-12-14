@@ -142,11 +142,11 @@ def parse(path: Path, stats: ParseStats) -> Iterator[Request]:
                     stats.httperr_files += 1
                     is_httperr = True
             continue
-        stats.lines += 1
         parts = line.split(" ")
         if not fields or len(parts) != len(fields):
             stats.malformed += 1
             continue
+        stats.lines += 1
         row = {k: ("" if v == "-" else v) for k, v in zip(fields, parts, strict=True)}
         if "cs-uri" in row:
             uri = row["cs-uri"]
@@ -313,7 +313,9 @@ def analyse(
                 "NSW102",
                 f"{server} from {_show_ip(client)}",
                 f"{a.count} pattern request(s) answered {a.status_text()}. Unit 42: a 500 does not mean "
-                "it failed, and check-only scanners prove execution with a 200.",
+                "it failed, and check-only scanners prove execution with a 200. On its own this is a lead: "
+                "the sources do not say whether a patched or filtered server also answers 500 or 200 to "
+                "this shape.",
                 when=a.span(),
                 count=a.count,
                 evidence=[excerpt(a.sample)],
@@ -399,9 +401,10 @@ def _lockouts(server: str, reqs: list[Request], min_404: int) -> list[Finding]:
                     "NSW103",
                     server,
                     f"pattern requests were answered {last_answered.status} up to {_iso(last_answered.ts)}, "
-                    f"then {len(run)} in a row got 404 until {_iso(run[-1].ts)}. Unit 42 saw attackers "
-                    "rename the page the exploit needs so later attempts got 404 on a server that was still "
-                    "unpatched. Confirm the patch from installed updates, not from this change.",
+                    f"then {len(run)} in a row got 404 until {_iso(run[-1].ts)}. "
+                    "Unit 42's cluster 1 attacker renamed the page the exploit needs so later attempts got "
+                    "404 on a server that was still unpatched. Confirm the patch from installed updates, "
+                    "not from this change.",
                     when=f"{_iso(run[0].ts)} .. {_iso(run[-1].ts)}",
                     count=len(run),
                     evidence=[excerpt(f"{last_answered.source}:{last_answered.line} {last_answered.uri}")],

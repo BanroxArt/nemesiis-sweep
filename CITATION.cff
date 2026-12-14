@@ -8,8 +8,9 @@ abstract: >-
   Reads IIS W3C and HTTPERR logs, Sysmon and Security event exports, a file listing, copied files
   and local account exports, and reports how the server answered exploit-shaped requests over
   time (answered, then locked out with 404s, or answered with an empty 200), w3wp.exe process
-  lineage including MSBuild inline tasks, Sorry ransomware files and notes, hidden administrator
-  accounts, look-alike default.aspx renames in WinSxS and ASP.NET compilation-cache persistence.
+  lineage including MSBuild inline tasks, Sorry ransomware files and notes, the nmsadm account,
+  look-alike default.aspx renames in WinSxS and ASP.NET cache persistence. Output is a triage label,
+  not a verdict on the host.
   Engineering checklist, not legal advice. Tested on synthetic data only.
 authors:
   - family-names: Akopian

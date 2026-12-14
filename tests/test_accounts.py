@@ -66,6 +66,18 @@ def test_accounts(tmp_path: Path) -> None:
     ]
 
 
+def test_trailing_dollar_is_the_same_name(tmp_path: Path) -> None:
+    for name in ("nmsadm$", "NMSADM", "nmsadm "):
+        p = tmp_path / "u.json"
+        p.write_text(
+            json.dumps([{"Name": name, "Enabled": True, "SID": "S-1-5-21-9-9-9-1001"}]), encoding="utf-8"
+        )
+        found = accounts.analyse(p, None, Coverage(), DEFAULT_SINCE)
+        assert [f.rule_id for f in found] == ["NSW500"], name
+    p.write_text(json.dumps([{"Name": "nmsadm2", "Enabled": True}]), encoding="utf-8")
+    assert accounts.analyse(p, None, Coverage(), DEFAULT_SINCE) == []
+
+
 def test_single_object_and_no_admins(tmp_path: Path) -> None:
     p = tmp_path / "one.json"
     p.write_text(

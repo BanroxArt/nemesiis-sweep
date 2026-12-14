@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "nemesiis-sweep"
 version = "0.1.0"
-description = "Offline post-exploitation sweep for NemesIIS (CVE-2026-142748) on copied IIS and Exchange artefacts: web log answers over time (lock-outs, empty 200s), w3wp.exe process lineage, Sorry ransomware files, hidden admin accounts and ASP.NET cache persistence. Engineering checklist, not legal advice."
+description = "Offline post-exploitation sweep for NemesIIS (CVE-2026-142748) on copied IIS and Exchange artefacts: web log answers over time (lock-outs, empty 200s), flagged w3wp.exe child processes, Sorry ransomware files, the nmsadm account and ASP.NET cache persistence. Engineering checklist, not legal advice."
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Art Akopian", email = "opensource@banrox.com" }]

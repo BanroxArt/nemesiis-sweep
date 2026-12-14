@@ -1,14 +1,15 @@
 nemesiis-sweep 0.1.0  cutoff 2026-12-08T00:00:00Z
-verdict: compromise_likely
-  At least one high finding. Treat the host as compromised and hand it to incident response.
+triage label: compromise_likely
+  At least one high finding. Handle the host as compromised until incident response rules it out.
+  A triage label ranks what to look at first. It is not a determination about the host.
 
 NSW102 high   NemesIIS-pattern request answered 200 or 500 x2
     where: 198.51.100[.]5 from 192.0.2[.]66  [2026-12-12T07:58:12Z .. 2026-12-12T07:58:13Z]
-    2 pattern request(s) answered 500x2. Unit 42: a 500 does not mean it failed, and check-only scanners prove execution with a 200.
+    2 pattern request(s) answered 500x2. Unit 42: a 500 does not mean it failed, and check-only scanners prove execution with a 200. On its own this is a lead: the sources do not say whether a patched or filtered server also answers 500 or 200 to this shape. Raised to high because NSW104, NSW200, NSW201, NSW202 also matched.
     > u_ex261212.log:24 /(X(A))/...[x70]/Windows/WinSxS/amd64_example-aspnet/default.aspx
 NSW103 high   exploit path answered, then only 404: lock-out, not proof of a patch x17
     where: 198.51.100[.]5  [2026-12-12T08:20:00Z .. 2026-12-13T09:07:20Z]
-    pattern requests were answered 500 up to 2026-12-12T07:58:13Z, then 17 in a row got 404 until 2026-12-13T09:07:20Z. Unit 42 saw attackers rename the page the exploit needs so later attempts got 404 on a server that was still unpatched. Confirm the patch from installed updates, not from this change.
+    pattern requests were answered 500 up to 2026-12-12T07:58:13Z, then 17 in a row got 404 until 2026-12-13T09:07:20Z. Unit 42's cluster 1 attacker renamed the page the exploit needs so later attempts got 404 on a server that was still unpatched. Confirm the patch from installed updates, not from this change. Raised to high because NSW104, NSW200, NSW201, NSW202 also matched.
     > u_ex261212.log:25 /(X(A))/...[x70]/Windows/WinSxS/amd64_example-aspnet/default.aspx
 NSW104 high   NemesIIS-pattern request answered with an empty 200
     where: 198.51.100[.]5 from 192.0.2[.]88  [2026-12-13T11:02:00Z]
@@ -42,7 +43,7 @@ NSW407 high   SQL Server or MySQL stopped from a command line
 NSW408 high   local account created or added to Administrators from a command line
     where: exch01.corp.example events.jsonl:6  [2026-12-12T08:04:41Z]
     local account or Administrators change; descends from w3wp.exe
-    > net user nmsadm Synthetic-Only-1 /add
+    > net user nmsadm [redacted] /add
 NSW409 high   RDP or WinRM switched on from a command line
     where: exch01.corp.example events.jsonl:7  [2026-12-12T08:04:42Z]
     remote access switched on; descends from w3wp.exe
@@ -54,7 +55,7 @@ NSW414 high   member added to local Administrators on or after the cutoff (4732)
 NSW415 high   published Unit 42 indicator in an event
     where: exch01.corp.example events.jsonl:6  [2026-12-12T08:04:41Z]
     indicator(s): nmsadm
-    > net user nmsadm Synthetic-Only-1 /add
+    > net user nmsadm [redacted] /add
 NSW415 high   published Unit 42 indicator in an event
     where: exch01.corp.example events.jsonl:9  [2026-12-12T08:04:41Z]
     indicator(s): nmsadm
@@ -118,4 +119,4 @@ NSW305 info   assemblies named in preStartInitList.web
 
 inputs: Administrators members 2, copied directories 1, copied files 4, event files 1, events 10, listed paths 7, listing files 1, local accounts 2, web log files 1, web log lines 41
 
-Whether a server is patched is answered by its installed updates, not by whether it still answers a NemesIIS probe. Unit 42: “The latter two attackers disabled the exploit path for everyone else without patching; therefore, a server that stops responding to NemesIIS probes is not necessarily patched.”
+Whether a server is patched is answered by its installed updates, not by whether it still answers a NemesIIS probe. In Unit 42's cluster 1 an attacker renamed default.aspx so every later exploit attempt got a 404, and in cluster 3 a DLL answers exploit-shaped requests that lack its secret header with an empty 200, both on a server that stayed unpatched. Unit 42: “a server that stops responding to NemesIIS probes is not necessarily patched.”

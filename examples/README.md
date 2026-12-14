@@ -14,4 +14,6 @@ The case is one Exchange server, `EXCH01.corp.example`, built to show each part 
 - `copied/`: the ransom note (with a made-up qTox-style ID, not the published one), an MSBuild project with an inline task, a Base64 text file that decodes to a few bytes behind an `MZ` header, and `preStartInitList.web`.
 - `users.json` and `admins.json`: `Get-LocalUser` and `Get-LocalGroupMember` output in Windows PowerShell 5.1 format.
 
-Addresses are from the RFC 5737 documentation ranges, host names end in `.example`, and no file contains working code. `report.txt` and `report.json` are the output; the scan exits 1 with verdict `compromise_likely`.
+Addresses are from the RFC 5737 documentation ranges, host names end in `.example`, and no file contains working code. `report.txt` and `report.json` are the output; the scan exits 1 with the triage label `compromise_likely`.
+
+The `net user nmsadm ... /add` command line in `events.jsonl` carries a made-up password, so the committed reports show how it is masked: they print `net user nmsadm [redacted] /add`.

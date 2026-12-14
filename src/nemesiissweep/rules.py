@@ -10,8 +10,8 @@ _TABLE = [
     # Web server logs (W3C and HTTPERR)
     Rule("NSW100", M, "NemesIIS-pattern request", "u42_logs"),
     Rule("NSW101", L, "single weak NemesIIS indicator in a request", "cisa_logs"),
-    Rule("NSW102", H, "NemesIIS-pattern request answered 200 or 500", "u42_logs"),
-    Rule("NSW103", H, "exploit path answered, then only 404: lock-out, not proof of a patch", "u42_notprobe"),
+    Rule("NSW102", M, "NemesIIS-pattern request answered 200 or 500", "u42_logs"),
+    Rule("NSW103", M, "exploit path answered, then only 404: lock-out, not proof of a patch", "u42_lock404"),
     Rule("NSW104", H, "NemesIIS-pattern request answered with an empty 200", "u42_hide"),
     Rule("NSW105", M, "pattern requests spread across one /24, one or two per address", "u42_spread"),
     Rule("NSW106", H, "published Unit 42 indicator in a web log", "u42_ioc"),
@@ -58,6 +58,29 @@ _TABLE = [
 ]
 
 RULES: dict[str, Rule] = {r.rule_id: r for r in _TABLE}
+
+# Web-log rules that cannot tell an exploited server from a probed one on their own. Unit 42 says a 500 does
+# not mean the exploit failed, but nothing in the sources says a patched server never logs one. They rise
+# to high only when a finding from another input backs them up.
+CORROBORATED_RULES = frozenset({"NSW102", "NSW103"})
+# Findings that do not count as backing: they have ordinary causes or come from the same web logs.
+NOT_CORROBORATION = frozenset(
+    {"NSW100", "NSW101", "NSW102", "NSW103", "NSW105", "NSW107", "NSW406", "NSW413", "NSW501", "NSW502"}
+)
+
+
+def corroborate(findings: list[Finding]) -> None:
+    """Raise NSW102 and NSW103 to high when another finding backs them up. Changes the findings in place."""
+    backing = sorted(
+        {f.rule_id for f in findings if f.severity >= Severity.MEDIUM and f.rule_id not in NOT_CORROBORATION}
+    )
+    if not backing:
+        return
+    for f in findings:
+        if f.rule_id in CORROBORATED_RULES and f.severity < Severity.HIGH:
+            f.severity = Severity.HIGH
+            f.detail += f" Raised to high because {', '.join(backing[:4])} also matched."
+
 
 # Rules whose severity rises to high when the process descends from w3wp.exe.
 ESCALATE_UNDER_W3WP = frozenset({"NSW403", "NSW404", "NSW406", "NSW407", "NSW408", "NSW409", "NSW412"})

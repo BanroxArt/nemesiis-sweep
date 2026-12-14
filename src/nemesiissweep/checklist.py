@@ -12,8 +12,9 @@ STEPS: tuple[tuple[str, str], ...] = (
     ),
     (
         "Confirm the patch from the installed updates on each server. A server that stopped answering the "
-        "exploit request may only have been locked by an attacker.",
-        "u42_notprobe",
+        "exploit request, or answers it with a 404 or an empty 200, may have been closed by an attacker "
+        "and not patched.",
+        "u42_notpatched",
     ),
     (
         "After patching, rotate the ASP.NET machine keys on every exposed server, keep them in step across a "

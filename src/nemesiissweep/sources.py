@@ -135,9 +135,9 @@ Q: dict[str, Quote] = {
     "u42_checkonly": Quote(
         "unit42", "These confirmed execution by writing the machine name into the response."
     ),
-    "u42_notprobe": Quote(
+    "u42_notpatched": Quote(
         "unit42",
-        "The latter two attackers disabled the exploit path for everyone else without patching; therefore, a server that stops responding to NemesIIS probes is not necessarily patched.",
+        "a server that stops responding to NemesIIS probes is not necessarily patched.",
     ),
     "u42_lock404": Quote(
         "unit42",

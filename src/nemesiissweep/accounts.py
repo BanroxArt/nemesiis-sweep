@@ -20,6 +20,12 @@ from .rules import make
 from .timeutil import iso, parse_time
 
 ADMINS_SID = "S-1-5-32-544"
+INDICATOR_ACCOUNT = "nmsadm"
+
+
+def is_indicator_name(name: str) -> bool:
+    """The Unit 42 account name, with or without a trailing $ (the form that net user hides from its list)."""
+    return name.strip().lower().removesuffix("$") == INDICATOR_ACCOUNT
 
 
 @dataclass(frozen=True)
@@ -98,10 +104,10 @@ def analyse(
     admin_names = {n.lower() for n, _ in members}
     out: list[Finding] = []
     for name, _ in members:
-        if name.lower() == "nmsadm":
+        if is_indicator_name(name):
             out.append(make("NSW500", f"Administrators: {name}", "member of local Administrators"))
     for a in users:
-        if a.name.lower() == "nmsadm" and a.name.lower() not in admin_names:
+        if is_indicator_name(a.name) and a.name.lower() not in admin_names:
             out.append(make("NSW500", f"local account {a.name}", f"enabled={a.enabled}"))
         recent = a.password_last_set is not None and a.password_last_set >= since
         if not recent or a.enabled is False:

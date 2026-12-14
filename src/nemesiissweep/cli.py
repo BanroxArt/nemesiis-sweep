@@ -14,12 +14,12 @@ from . import __version__, accounts, checklist, content, events, iislog, listing
 from .errors import InputError
 from .indicators import INDICATORS
 from .model import Coverage, Finding, Severity
-from .report import dumps, to_json, to_text
-from .rules import RULES
+from .report import dumps, to_json, to_text, triage
+from .rules import RULES, corroborate
 from .sources import SOURCES, Q
 from .timeutil import DEFAULT_SINCE, iso, parse_time
 
-EXIT_OK, EXIT_FINDINGS, EXIT_USAGE, EXIT_EMPTY = 0, 1, 2, 3
+EXIT_OK, EXIT_FINDINGS, EXIT_USAGE = 0, 1, 2
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -75,6 +75,8 @@ def _scan(a: argparse.Namespace) -> int:
     found += events.analyse(a.events, cov, since)
     if a.users or a.admins:
         found += accounts.analyse(a.users, a.admins, cov, since)
+    _note_unread(a, cov)
+    corroborate(found)
     report = to_json(found, cov, since)
     text = to_text(found, cov, since)
     if a.json:
@@ -83,17 +85,28 @@ def _scan(a: argparse.Namespace) -> int:
         a.text.write_text(text, encoding="utf-8")
     if not a.quiet:
         sys.stdout.write(text)
-    read_anything = any(
-        n
-        for k, n in cov.inputs.items()
-        if k not in ("listing files", "event files", "web log files", "copied directories")
-    )
-    if not found and not read_anything:
-        return EXIT_EMPTY
+    if triage(found, cov) == "insufficient_data":
+        # An empty or unparseable input is an input error, not a clean result.
+        sys.stderr.write("nemesiis-sweep: insufficient data: nothing readable in the inputs\n")
+        return EXIT_USAGE
     if a.fail_on == "never":
         return EXIT_OK
     bar = Severity.parse(a.fail_on)
     return EXIT_FINDINGS if any(f.severity >= bar for f in found) else EXIT_OK
+
+
+def _note_unread(a: argparse.Namespace, cov: Coverage) -> None:
+    """An input that was given but gave nothing must show up as not checked, not as a clean section."""
+    given = (
+        (a.iis, "web log lines", "--iis: no request lines could be read, so NSW100-NSW107 did not run"),
+        (a.listing, "listed paths", "--listing: no paths could be read, so NSW200-NSW209 did not run"),
+        (a.copied, "copied files", "--copied: no files were found, so NSW300-NSW305 did not run"),
+        (a.users, "local accounts", "--users: no accounts could be read, so NSW500-NSW502 did not run"),
+        (a.admins, "Administrators members", "--admins: no members could be read, so NSW501 is incomplete"),
+    )
+    for opt, key, message in given:
+        if opt and not cov.inputs.get(key):
+            cov.skipped.append(message)
 
 
 def _rules() -> str:

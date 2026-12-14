@@ -1,6 +1,6 @@
 # nemesiis-sweep
 
-Offline sweep of an IIS or Exchange server for what happened after NemesIIS (CVE-2026-142748) was used against it. It reads artefacts already copied off the host: IIS and HTTPERR logs, process and security events, a file listing, a few copied files and the local accounts. It looks for the post-exploitation activity Palo Alto Networks Unit 42 described on December 12 and 13, 2026: the Sorry ransomware chain through MSBuild, a hidden administrator, a renamed page that locks other attackers out, persistence in the ASP.NET compilation cache, and exploit requests answered with an empty 200. No live access to the host, no network, standard library only.
+Offline sweep of an IIS or Exchange server for what happened after NemesIIS (CVE-2026-142748) was used against it. It reads artefacts already copied off the host: IIS and HTTPERR logs, process and security events, a file listing, a few copied files and the local accounts. It looks for the post-exploitation activity Palo Alto Networks Unit 42 described in its December 12 and December 13, 2026 updates: the Sorry ransomware chain through MSBuild, the `nmsadm` account, a renamed `default.aspx` that made later exploit attempts fail with 404, a DLL in Temporary ASP.NET Files that answers exploit-shaped requests with an empty 200, and a miner run from `ASPNET_Cache`. It reports a triage label, not a verdict on the host. No live access to the host, no network, standard library only.
 
 Built and maintained by Art Akopian, CEO of Banrox.
 
@@ -8,23 +8,26 @@ Engineering checklist, not legal advice. Tested on synthetic data only.
 
 ## Why
 
-Microsoft patched CVE-2026-142748 on December 8, 2026. CISA added it to the Known Exploited Vulnerabilities catalog on December 9 and published an alert on December 10, revised December 11 to add CVE-2026-105519, a second IIS flaw. In KEV catalog version 2026.12.11 the CVE-2026-142748 entry has known ransomware campaign use set to "Known". Unit 42 says that in the week before the patch, Cortex Xpanse "observed more than 1.2 million internet-exposed ASP.NET instances across about 869,000 IP addresses, running a .NET Framework version line affected by CVE-2026-142748", and that the flaw "could potentially expose internet-facing infrastructure such as Exchange, SharePoint and RD Web Access portals to takeover via a single crafted HTTP GET request."
+Microsoft patched CVE-2026-142748 on December 8, 2026. CISA added it to the Known Exploited Vulnerabilities catalog on December 9 and published an alert on December 10, revised December 11 to add CVE-2026-105519, a second IIS flaw. In KEV catalog version 2026.12.11 the CVE-2026-142748 entry has known ransomware campaign use set to "Known"; the catalog names no ransomware family and gives no date for that value. Unit 42 says that in the week before the patch, Cortex Xpanse "observed more than 1.2 million internet-exposed ASP.NET instances across about 869,000 IP addresses, running a .NET Framework version line affected by CVE-2026-142748", and that the flaw "could potentially expose internet-facing infrastructure such as Exchange, SharePoint and RD Web Access portals to takeover via a single crafted HTTP GET request."
 
-The Unit 42 brief was updated on December 12 and 13 with what attackers did on an unpatched Exchange honeypot. Three points matter for anyone deciding whether a server they patched late is clean.
+The Unit 42 brief was updated seven times between December 10 and 13. The December 12 update (2:48 PM PT) added the Sorry ransomware section. The December 13 update (2:20 PM PT) added what several attackers did on Unit 42's unpatched honeypot Exchange server. Three points matter for anyone deciding whether a server they patched late is clean.
 
-1. The ransomware never touches disk as a file. One request runs injected code in `w3wp.exe`, which loads a .NET assembly in memory and starts `MSBuild.exe` with an inline C# task that loads the encryptor. Unit 42:
+1. No ransomware executable is written to disk. One request runs injected code in `w3wp.exe`, which loads a .NET assembly in memory and starts `MSBuild.exe` with an inline C# task that loads the encryptor. Unit 42:
 
    > "Defenders should treat w3wp.exe starting MSBuild.exe as a high-fidelity sign of compromise, because this parent-child pair has no legitimate use on an IIS or Exchange server."
 
-2. A server can stop answering the exploit without being patched. One attacker created a hidden local administrator `nmsadm`, then renamed `default.aspx` in WinSxS to `defauIt.aspx` (capital I) so later attempts failed. Another installed a DLL in Temporary ASP.NET Files that answers exploit-shaped requests with an empty 200 unless they carry its own header. Unit 42:
+2. A server can stop answering the exploit without being patched. Unit 42 describes two such cases on the honeypot, and its conclusion is "a server that stops responding to NemesIIS probes is not necessarily patched."
 
-   > "The latter two attackers disabled the exploit path for everyone else without patching; therefore, a server that stops responding to NemesIIS probes is not necessarily patched."
+   - Cluster 1 (December 12): the attacker created the local administrator `nmsadm` and used a scheduled task to take ownership of the WinSxS folders the exploit depends on and rename `default.aspx` to `defauIt.aspx` (capital I). Unit 42: "Every later exploit attempt returned HTTP 404, including the Sorry operator's return about 4.5 hours later, yet the server remained unpatched and compromised."
+   - Cluster 3 (December 13): a miner ran as `iisexpress_worker.exe` from `ASPNET_Cache`, and its persistence is a DLL in Temporary ASP.NET Files, listed in `preStartInitList.web`. Unit 42: "The DLL returns an empty HTTP 200 to NemesIIS-pattern requests that lack the attacker's secret header." Requests that carry the header get through.
+
+   Unit 42's summary sentence credits this to "the latter two attackers", after a list that ends with a disguised miner and a failed miner delivery. Its cluster sections give the rename to cluster 1 and the empty 200 to cluster 3. This README and the tool follow the cluster sections.
 
 3. Scanning was spread out to stay under per-address thresholds: "On Dec. 13, 19 addresses in one /24 range block each sent one or two requests, each guessing a different .NET Framework build."
 
 Other tools cover the first half of the response. [offseq/nemesiis-check](https://github.com/offseq/nemesiis-check) checks the patch level, scans for exposure, hunts the request shape in IIS and HTTPERR logs and ships SIEM queries. [machinekey-audit](https://github.com/BanroxArt/machinekey-audit) checks that ASP.NET machine keys were actually rotated after patching, as CISA asks. This tool covers the second half: given the server's logs, events and files, did any of the reported post-exploitation happen, and does the way the server answered the exploit say anything about whether someone else got there first.
 
-Banks, credit unions and fintechs that still run on-premises Exchange or ASP.NET Framework portals are in the population Unit 42 describes. A late patch on one of those is an incident question, not a patching question.
+Unit 42 names Exchange, SharePoint and RD Web Access portals as the infrastructure at risk; it does not mention banks. We wrote the tool for teams that run on-premises Exchange or ASP.NET Framework servers, which can include banks and fintechs. A late patch on one of those servers is an incident question, not only a patching question.
 
 ## Install and run
 
@@ -44,7 +47,7 @@ nemesiis-sweep rules           # every rule and the sentence it rests on
 nemesiis-sweep indicators      # Unit 42's published indicators, defanged
 ```
 
-Every input option can be repeated, and any subset works. `--since` (default `2026-12-08T00:00:00Z`) is the cutoff for rules that depend on when something changed. Widen it if the server was exposed to other bugs earlier.
+Every input option can be repeated, and any subset works. An input that is given but yields nothing readable is listed under "not checked" in the report, and if nothing at all can be read the scan stops with exit code 2 (see "Reading the result"). `--since` (default `2026-12-08T00:00:00Z`) is the cutoff for rules that depend on when something changed. Widen it if the server was exposed to other bugs earlier.
 
 ### Collecting the artefacts
 
@@ -69,9 +72,11 @@ Severity is what the finding means if it is true, not how sure the match is. Eve
 |---|---|---|---|
 | NSW100 | medium | Requests with the NemesIIS shape: multi-dot segments (`/.../`), a cookieless token (`/(X(...))/`), WinSxS in the path, `..?`, Unicode quotes or line separators (raw, `%E2%80%..` or `%u20..`), a path over 259 characters, VB.NET fragments. Strong combinations only; summarised per server with the busiest client addresses. | Unit 42 hunting guidance, CISA log guidance |
 | NSW101 | low | A single weak trait, for example a cookieless token on its own, which ordinary ASP.NET sites also use | CISA |
-| NSW102 | high | A pattern request answered 200 or 500. Unit 42: "exploitation succeeds even when IIS logs an HTTP 500 error", and check-only scanners confirm execution with a 200 | Unit 42 |
-| NSW103 | high | Pattern requests that were answered (200 or 500), followed by three or more in a row that got 404 (`--min-404`). That is the lock-out Unit 42 saw, and it is not evidence of a patch | Unit 42 |
-| NSW104 | high | A pattern request answered 200 with at most 300 bytes sent (`--empty-bytes`), which is what the cluster 3 persistence DLL does. Needs `sc-bytes`. The 300-byte default is our guess at headers-only, not a figure from the report | Unit 42 |
+| NSW102 | medium, high when corroborated | A pattern request answered 200 or 500. Unit 42: "exploitation succeeds even when IIS logs an HTTP 500 error", and check-only scanners confirm execution with a 200. The sources do not say whether a patched or filtered server also answers 500 to this shape, so a lone line is a lead | Unit 42 |
+| NSW103 | medium, high when corroborated | Pattern requests that were answered (200 or 500), followed by three or more in a row that got 404 (`--min-404`). That is the cluster 1 lock-out. The sources do not say what a patched server returns for this shape, so the sequence alone is not proof of either | Unit 42 |
+| NSW104 | high | A pattern request answered 200 with at most 300 bytes sent (`--empty-bytes`), which is what the cluster 3 persistence DLL does for requests without its secret header. Needs `sc-bytes`. The 300-byte default is our guess at headers-only, not a figure from the report | Unit 42 |
+
+NSW102 and NSW103 rise to high only when a finding from another source backs them up: any medium or high finding other than the web-log rules above and the ones with ordinary causes (NSW406, NSW413, NSW501, NSW502). The finding then says which rules backed it. Alone, they give the `investigate` label.
 | NSW105 | medium | Eight or more addresses (`--spread`) in one /24 (or IPv6 /64), each sending one or two pattern requests on the same day | Unit 42 |
 | NSW106 | high | A published Unit 42 address or URL anywhere in a request | Unit 42 Table 1 |
 | NSW107 | medium | A logged custom header named like the ones Unit 42 published (`X-ATOUXL` and three more). Unit 42 says the name changes every run, so its absence means nothing | Unit 42 |
@@ -104,6 +109,8 @@ Severity is what the finding means if it is true, not how sure the match is. Eve
 
 ### Process and security events
 
+The tool flags selected child processes of `w3wp.exe` (MSBuild, shells, compilers and the command lines below). It does not list every process under `w3wp.exe`, and a child with no rule here is not shown.
+
 Where a rule says "high under w3wp", the severity rises to high when the process descends from `w3wp.exe`. Parents are resolved by Sysmon `ProcessGuid` when it is there, and otherwise by process ID and time on the same host. When the logged parent image and the resolved parent disagree (a reused process ID), the walk stops instead of guessing.
 
 | Rule | Severity | Finding | Basis |
@@ -116,7 +123,7 @@ Where a rule says "high under w3wp", the severity rises to high when the process
 | NSW405 | high | GodPotato, EfsPotato or another `*potato*.exe` | Unit 42 |
 | NSW406 | medium, high under w3wp | `takeown` or `icacls` on WinSxS | Unit 42 |
 | NSW407 | medium, high under w3wp | SQL Server or MySQL stopped with `net stop`, `sc stop`, `Stop-Service` or `taskkill` | Unit 42 |
-| NSW408 | medium, high under w3wp | `net user ... /add`, `net localgroup administrators ... /add`, `New-LocalUser`, `Add-LocalGroupMember` | Unit 42 |
+| NSW408 | medium, high under w3wp | `net user ... /add` (the password is masked in the report), `net localgroup administrators ... /add`, `New-LocalUser`, `Add-LocalGroupMember` | Unit 42 |
 | NSW409 | medium, high under w3wp | `fDenyTSConnections` set to 0, `winrm quickconfig`, `Enable-PSRemoting`, a WinRM listener created | Unit 42, Microsoft Learn |
 | NSW410 | high | `iisexpress_worker.exe` ran | Unit 42 |
 | NSW411 | high | A task under `\Microsoft\Windows\DeviceHealth\D<ID>` in a command line or in 4698/4699 | Unit 42 Table 1 |
@@ -129,24 +136,27 @@ Where a rule says "high under w3wp", the severity rises to high when the process
 
 | Rule | Severity | Finding | Basis |
 |---|---|---|---|
-| NSW500 | high | An account named `nmsadm` | Unit 42 |
-| NSW501 | medium | An enabled member of Administrators whose password was set on or after the cutoff | Unit 42 |
+| NSW500 | high | An account named `nmsadm`, with or without a trailing `$`. Unit 42 calls it hidden; this tool matches the name and does not test whether an account is hidden | Unit 42 |
+| NSW501 | medium | An enabled member of Administrators whose password was set on or after the cutoff. This is a recency test, not a check for hiding | Unit 42 |
 | NSW502 | low | Any other enabled local account whose password was set on or after the cutoff | Unit 42 |
 
 ## Reading the result
 
-The report starts with one verdict:
+The report starts with one triage label (`triage_label` in the JSON, with `triage_text` and `triage_note`). It ranks what to look at first, from the rules above. It is not a determination about the host.
 
-- `compromise_likely`: at least one high finding. Treat the host as compromised and hand it to incident response.
-- `investigate`: medium findings only. Each needs an explanation.
+- `compromise_likely`: at least one high finding. Handle the host as compromised until incident response rules it out.
+- `investigate`: medium findings only. Each needs an explanation. A lone exploit-shaped request answered 500 lands here.
 - `leads_only`: low or informational findings only.
-- `nothing_found`: nothing matched. That does not clear the host. Unit 42 says the chain runs in memory and "detections based on files alone may miss it", and this tool only sees what was collected.
+- `nothing_found`: something was read and nothing matched. That does not clear the host. Unit 42 says the chain runs in memory and "detections based on files alone may miss it", and this tool only sees what was collected.
+- `insufficient_data`: nothing readable in the inputs, for example an empty log, a log whose lines do not match its `#Fields` header, or an event file with no recognisable fields. This says nothing about the host. The scan prints a message on stderr and exits 2.
 
 Every report ends with a coverage block (what was read, which checks could not run and why) and the same note: whether a server is patched is answered by its installed updates, not by whether it still answers a probe.
 
-Exit codes: 0 nothing at or above `--fail-on` (default `high`); 1 findings at or above it; 2 usage or input error; 3 no findings and nothing readable in the inputs. `--fail-on never` always exits 0 on success.
+Exit codes: 0 nothing at or above `--fail-on` (default `high`); 1 findings at or above it; 2 usage or input error, including `insufficient_data`. `--fail-on never` exits 0 on success, but not for `insufficient_data`.
 
 Text and JSON reports. Addresses and URLs in reports are defanged (`192.0.2[.]1`, `hxxp://`), long multi-dot runs are shortened (`/...[x70]/`), Unicode quotes and separators are shown as escapes, and excerpts are capped at 240 characters.
+
+Passwords on command lines are masked as `[redacted]` in both formats: the password argument of `net user`, `net1 user` and `net use` (including `/add` and `/domain` forms; `*`, which means "prompt", is left as it is), `-Password`, `--password`, `/password:`, `-pw`, `/rp` and similar options, `ConvertTo-SecureString` literals, `Password=` pairs, `curl -u user:password`, and `-p` or `/p:` for tools that take a password there (mysql, psexec, certutil and a few more). This is a pattern list. A secret in a shape it does not know will still print, and so can other sensitive text in command lines, paths and logs, so treat reports as sensitive.
 
 ## Example
 
@@ -158,6 +168,7 @@ Text and JSON reports. Addresses and URLs in reports are defanged (`192.0.2[.]1`
 - Network indicators and file names come from one vendor's honeypot and age fast. A miss means nothing.
 - The empty-200 and lock-out checks read the server's own logs. If the attacker's DLL also suppresses logging, or the logs were rotated away, they show nothing.
 - PID-based lineage can be wrong when IDs are reused quickly. Collect Sysmon with `ProcessGuid` where you can.
+- NSW500 matches the name `nmsadm` (with or without a trailing `$`). Another account made to look hidden, such as one with a different name ending in `$`, is not detected as hidden.
 - It does not patch, scan, rotate keys, contact anything or decide whether an incident must be reported. Ask your incident response, legal and compliance staff.
 
 ## Development
