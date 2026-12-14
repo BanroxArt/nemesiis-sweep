@@ -1,0 +1,464 @@
+{
+  "tool": "nemesiis-sweep",
+  "version": "0.1.0",
+  "since": "2026-12-08T00:00:00Z",
+  "verdict": "compromise_likely",
+  "verdict_text": "At least one high finding. Treat the host as compromised and hand it to incident response.",
+  "summary": {
+    "high": 16,
+    "medium": 10,
+    "low": 2,
+    "info": 1
+  },
+  "probe_note": "Whether a server is patched is answered by its installed updates, not by whether it still answers a NemesIIS probe. Unit 42: “The latter two attackers disabled the exploit path for everyone else without patching; therefore, a server that stops responding to NemesIIS probes is not necessarily patched.”",
+  "findings": [
+    {
+      "rule": "NSW102",
+      "severity": "high",
+      "title": "NemesIIS-pattern request answered 200 or 500",
+      "where": "198.51.100[.]5 from 192.0.2[.]66",
+      "when": "2026-12-12T07:58:12Z .. 2026-12-12T07:58:13Z",
+      "count": 2,
+      "detail": "2 pattern request(s) answered 500x2. Unit 42: a 500 does not mean it failed, and check-only scanners prove execution with a 200.",
+      "evidence": [
+        "u_ex261212.log:24 /(X(A))/...[x70]/Windows/WinSxS/amd64_example-aspnet/default.aspx"
+      ],
+      "basis": "u42_logs"
+    },
+    {
+      "rule": "NSW103",
+      "severity": "high",
+      "title": "exploit path answered, then only 404: lock-out, not proof of a patch",
+      "where": "198.51.100[.]5",
+      "when": "2026-12-12T08:20:00Z .. 2026-12-13T09:07:20Z",
+      "count": 17,
+      "detail": "pattern requests were answered 500 up to 2026-12-12T07:58:13Z, then 17 in a row got 404 until 2026-12-13T09:07:20Z. Unit 42 saw attackers rename the page the exploit needs so later attempts got 404 on a server that was still unpatched. Confirm the patch from installed updates, not from this change.",
+      "evidence": [
+        "u_ex261212.log:25 /(X(A))/...[x70]/Windows/WinSxS/amd64_example-aspnet/default.aspx"
+      ],
+      "basis": "u42_notprobe"
+    },
+    {
+      "rule": "NSW104",
+      "severity": "high",
+      "title": "NemesIIS-pattern request answered with an empty 200",
+      "where": "198.51.100[.]5 from 192.0.2[.]88",
+      "when": "2026-12-13T11:02:00Z",
+      "count": 1,
+      "detail": "1 pattern request(s) answered 200 with at most 300 bytes sent. That is what the persistence DLL in Unit 42's cluster 3 does for requests without its secret header.",
+      "evidence": [
+        "u_ex261212.log:43 /(X(A))/...[x70]/Windows/WinSxS/amd64_example-aspnet/default.aspx"
+      ],
+      "basis": "u42_hide"
+    },
+    {
+      "rule": "NSW200",
+      "severity": "high",
+      "title": "files with the .sorry extension",
+      "where": "c:\\program files\\microsoft\\exchange server\\v15\\bin",
+      "when": "2026-12-12T07:58:40Z",
+      "count": 1,
+      "detail": "1 file(s) ending .sorry",
+      "evidence": [
+        "C:\\Program Files\\Microsoft\\Exchange Server\\V15\\Bin\\Microsoft.Exchange.Data.dll.sorry"
+      ],
+      "basis": "u42_encrypt"
+    },
+    {
+      "rule": "NSW202",
+      "severity": "high",
+      "title": "Sorry loader or MSBuild staging path",
+      "where": "C:\\ProgramData\\DeviceHealth_5f3a9c1e0b\\project.xml",
+      "when": "2026-12-12T07:58:14Z",
+      "count": 1,
+      "detail": "MSBuild project (Sorry)",
+      "evidence": [],
+      "basis": "u42_ioc"
+    },
+    {
+      "rule": "NSW204",
+      "severity": "high",
+      "title": "look-alike of default.aspx in WinSxS",
+      "where": "C:\\Windows\\WinSxS\\amd64_example-aspnet_b03f5f7f11d50a3a_4.0.15912.0_none_1a2b3c4d5e6f7081\\defauIt.aspx",
+      "when": "2026-11-20T10:00:00Z",
+      "count": 1,
+      "detail": "reads as default.aspx but is not; Unit 42 saw default.aspx renamed to defauIt.aspx (capital I) to shut the exploit path to other attackers",
+      "evidence": [
+        "defauIt.aspx (I=U+0049)"
+      ],
+      "basis": "u42_rename"
+    },
+    {
+      "rule": "NSW303",
+      "severity": "high",
+      "title": "Base64 text that decodes to a Windows executable",
+      "where": "Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\Temporary ASP.NET Files\\owa\\loader.txt",
+      "when": "",
+      "count": 1,
+      "detail": "text file whose Base64 decodes to an MZ header inside a web cache or staging folder",
+      "evidence": [],
+      "basis": "u42_b64"
+    },
+    {
+      "rule": "NSW304",
+      "severity": "high",
+      "title": "MSBuild project with an inline task",
+      "where": "ProgramData\\DeviceHealth_5f3a9c1e0b\\project.xml",
+      "when": "",
+      "count": 1,
+      "detail": "MSBuild project with an inline task (RoslynCodeTaskFactory) at the Sorry staging path",
+      "evidence": [],
+      "basis": "u42_inline"
+    },
+    {
+      "rule": "NSW400",
+      "severity": "high",
+      "title": "w3wp.exe started MSBuild.exe",
+      "where": "exch01.corp.example events.jsonl:4",
+      "when": "2026-12-12T07:58:15Z",
+      "count": 1,
+      "detail": "MSBuild.exe started directly by w3wp.exe",
+      "evidence": [
+        "MSBuild.exe C:\\ProgramData\\DeviceHealth_5f3a9c1e0b\\project.xml"
+      ],
+      "basis": "u42_msbuild"
+    },
+    {
+      "rule": "NSW407",
+      "severity": "high",
+      "title": "SQL Server or MySQL stopped from a command line",
+      "where": "exch01.corp.example events.jsonl:5",
+      "when": "2026-12-12T07:58:16Z",
+      "count": 1,
+      "detail": "database service stopped; descends from w3wp.exe",
+      "evidence": [
+        "net stop MSSQLSERVER /y"
+      ],
+      "basis": "u42_prep"
+    },
+    {
+      "rule": "NSW408",
+      "severity": "high",
+      "title": "local account created or added to Administrators from a command line",
+      "where": "exch01.corp.example events.jsonl:6",
+      "when": "2026-12-12T08:04:41Z",
+      "count": 1,
+      "detail": "local account or Administrators change; descends from w3wp.exe",
+      "evidence": [
+        "net user nmsadm Synthetic-Only-1 /add"
+      ],
+      "basis": "u42_admin"
+    },
+    {
+      "rule": "NSW409",
+      "severity": "high",
+      "title": "RDP or WinRM switched on from a command line",
+      "where": "exch01.corp.example events.jsonl:7",
+      "when": "2026-12-12T08:04:42Z",
+      "count": 1,
+      "detail": "remote access switched on; descends from w3wp.exe",
+      "evidence": [
+        "reg add \"HKLM\\System\\CurrentControlSet\\Control\\Terminal Server\" /v fDenyTSConnections /t REG_DWORD /d 0 /f"
+      ],
+      "basis": "u42_admin"
+    },
+    {
+      "rule": "NSW414",
+      "severity": "high",
+      "title": "member added to local Administrators on or after the cutoff (4732)",
+      "where": "exch01.corp.example events.jsonl:10",
+      "when": "2026-12-12T08:04:41Z",
+      "count": 1,
+      "detail": "S-1-5-21-1111111111-2222222222-3333333333-1009 added to Administrators",
+      "evidence": [
+        "Administrators"
+      ],
+      "basis": "u42_admin"
+    },
+    {
+      "rule": "NSW415",
+      "severity": "high",
+      "title": "published Unit 42 indicator in an event",
+      "where": "exch01.corp.example events.jsonl:6",
+      "when": "2026-12-12T08:04:41Z",
+      "count": 1,
+      "detail": "indicator(s): nmsadm",
+      "evidence": [
+        "net user nmsadm Synthetic-Only-1 /add"
+      ],
+      "basis": "u42_ioc"
+    },
+    {
+      "rule": "NSW415",
+      "severity": "high",
+      "title": "published Unit 42 indicator in an event",
+      "where": "exch01.corp.example events.jsonl:9",
+      "when": "2026-12-12T08:04:41Z",
+      "count": 1,
+      "detail": "indicator(s): nmsadm",
+      "evidence": [
+        "nmsadm"
+      ],
+      "basis": "u42_ioc"
+    },
+    {
+      "rule": "NSW500",
+      "severity": "high",
+      "title": "account named nmsadm",
+      "where": "Administrators: nmsadm",
+      "when": "",
+      "count": 1,
+      "detail": "member of local Administrators",
+      "evidence": [],
+      "basis": "u42_admin"
+    },
+    {
+      "rule": "NSW100",
+      "severity": "medium",
+      "title": "NemesIIS-pattern request",
+      "where": "198.51.100[.]5",
+      "when": "2026-12-12T07:58:12Z .. 2026-12-13T11:02:00Z",
+      "count": 20,
+      "detail": "20 request(s) from 15 address(es) with traits cookieless, multidot, overlong, winsxs; answers 200x1, 404x17, 500x2",
+      "evidence": [
+        "u_ex261212.log:26 /(X(A))/...[x70]/Windows/WinSxS/amd64_example-aspnet/default.aspx",
+        "198.51.100[.]77: 5 request(s), 404x5, 2026-12-12T08:20:00Z .. 2026-12-12T12:20:00Z",
+        "192.0.2[.]66: 2 request(s), 500x2, 2026-12-12T07:58:12Z .. 2026-12-12T07:58:13Z",
+        "192.0.2[.]88: 1 request(s), 200x1, 2026-12-13T11:02:00Z",
+        "203.0.113[.]20: 1 request(s), 404x1, 2026-12-13T09:00:00Z",
+        "203.0.113[.]21: 1 request(s), 404x1, 2026-12-13T09:00:40Z"
+      ],
+      "basis": "u42_logs"
+    },
+    {
+      "rule": "NSW105",
+      "severity": "medium",
+      "title": "pattern requests spread across one /24, one or two per address",
+      "where": "198.51.100[.]5 from 203.0.113[.]0/24",
+      "when": "2026-12-13",
+      "count": 12,
+      "detail": "12 addresses in 203.0.113[.]0/24 sent one or two pattern requests each on 2026-12-13; answers 404x12",
+      "evidence": [],
+      "basis": "u42_spread"
+    },
+    {
+      "rule": "NSW201",
+      "severity": "medium",
+      "title": ".tmpab or .tmpac temporary files",
+      "where": "listing",
+      "when": "2026-12-12T07:58:39Z",
+      "count": 1,
+      "detail": "1 .tmpab/.tmpac file(s)",
+      "evidence": [
+        "C:\\Program Files\\Microsoft\\Exchange Server\\V15\\Bin\\web.config.tmpac"
+      ],
+      "basis": "u42_encrypt"
+    },
+    {
+      "rule": "NSW206",
+      "severity": "medium",
+      "title": "preStartInitList.web changed on or after the cutoff",
+      "where": "C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\Temporary ASP.NET Files\\owa\\4c1e2a3b\\9d8e7f6a\\preStartInitList.web",
+      "when": "2026-12-13T13:40:00Z",
+      "count": 1,
+      "detail": "changed on or after the cutoff; compare the assemblies it lists with the application's own bin folder (copy it and run with --copied to list them)",
+      "evidence": [],
+      "basis": "u42_prestart"
+    },
+    {
+      "rule": "NSW209",
+      "severity": "medium",
+      "title": "README.md beside .sorry files",
+      "where": "C:\\Program Files\\Microsoft\\Exchange Server\\V15\\Bin\\README.md",
+      "when": "2026-12-12T07:58:41Z",
+      "count": 1,
+      "detail": "README.md in a folder with .sorry files; copy it and run with --copied to check the hash and qTox ID",
+      "evidence": [],
+      "basis": "u42_note"
+    },
+    {
+      "rule": "NSW302",
+      "severity": "medium",
+      "title": "qTox-style contact ID in a note",
+      "where": "Program Files\\Microsoft\\Exchange Server\\V15\\Bin\\README.md",
+      "when": "",
+      "count": 1,
+      "detail": "mentions qTox and carries a 76-hex-digit contact ID",
+      "evidence": [
+        "Synthetic ransom note for testing.\\nqTox: 0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789AB\\n"
+      ],
+      "basis": "u42_note"
+    },
+    {
+      "rule": "NSW401",
+      "severity": "medium",
+      "title": "w3wp.exe started a shell",
+      "where": "exch01.corp.example events.jsonl:3",
+      "when": "2026-12-12T07:58:13Z",
+      "count": 1,
+      "detail": "cmd.exe with parent w3wp.exe",
+      "evidence": [
+        "cmd.exe /c whoami & hostname"
+      ],
+      "basis": "u42_endpoint"
+    },
+    {
+      "rule": "NSW406",
+      "severity": "medium",
+      "title": "ownership or ACL change on WinSxS",
+      "where": "exch01.corp.example events.jsonl:8",
+      "when": "2026-12-12T08:05:10Z",
+      "count": 1,
+      "detail": "ownership or permissions changed under WinSxS",
+      "evidence": [
+        "takeown /f C:\\Windows\\WinSxS\\amd64_example-aspnet /r /d y"
+      ],
+      "basis": "u42_rename"
+    },
+    {
+      "rule": "NSW413",
+      "severity": "medium",
+      "title": "local account created on or after the cutoff (4720)",
+      "where": "exch01.corp.example events.jsonl:9",
+      "when": "2026-12-12T08:04:41Z",
+      "count": 1,
+      "detail": "account nmsadm created",
+      "evidence": [
+        "nmsadm"
+      ],
+      "basis": "u42_admin"
+    },
+    {
+      "rule": "NSW501",
+      "severity": "medium",
+      "title": "enabled local administrator with a password set on or after the cutoff",
+      "where": "local account nmsadm",
+      "when": "2026-12-12T08:04:41Z",
+      "count": 1,
+      "detail": "password last set 2026-12-12T08:04:41Z; member of Administrators",
+      "evidence": [],
+      "basis": "u42_admin"
+    },
+    {
+      "rule": "NSW207",
+      "severity": "low",
+      "title": "DLL in Temporary ASP.NET Files created on or after the cutoff",
+      "where": "Temporary ASP.NET Files",
+      "when": "2026-12-13T13:39:58Z",
+      "count": 1,
+      "detail": "1 DLL(s) created on or after 2026-12-08T00:00:00Z. Recompiles after the patch reboot create these too; the useful ones are those named in a changed preStartInitList.web.",
+      "evidence": [
+        "C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\Temporary ASP.NET Files\\owa\\4c1e2a3b\\9d8e7f6a\\assembly\\dl3\\0a\\1b\\App_Helper.dll"
+      ],
+      "basis": "u42_prestart"
+    },
+    {
+      "rule": "NSW402",
+      "severity": "low",
+      "title": "w3wp.exe started a compiler",
+      "where": "exch01.corp.example events.jsonl:2",
+      "when": "2026-12-12T07:58:12Z",
+      "count": 1,
+      "detail": "vbc.exe with parent w3wp.exe; ASP.NET compiles pages this way too, so read the command line and what follows",
+      "evidence": [
+        "vbc.exe /noconfig @C:\\Windows\\TEMP\\abc.cmdline"
+      ],
+      "basis": "u42_endpoint"
+    },
+    {
+      "rule": "NSW305",
+      "severity": "info",
+      "title": "assemblies named in preStartInitList.web",
+      "where": "Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\Temporary ASP.NET Files\\owa\\preStartInitList.web",
+      "when": "",
+      "count": 1,
+      "detail": "2 assembly-like name(s); compare with the application's bin folder",
+      "evidence": [
+        "App_Helper.dll, App_global.asax.x1y2z3"
+      ],
+      "basis": "u42_prestart"
+    }
+  ],
+  "coverage": {
+    "inputs": {
+      "Administrators members": 2,
+      "copied directories": 1,
+      "copied files": 4,
+      "event files": 1,
+      "events": 10,
+      "listed paths": 7,
+      "listing files": 1,
+      "local accounts": 2,
+      "web log files": 1,
+      "web log lines": 41
+    },
+    "skipped": [],
+    "notes": []
+  },
+  "sources": {
+    "u42_admin": {
+      "quote": "Created the hidden local administrator nmsadm and enabled RDP and a WinRM listener.",
+      "url": "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/"
+    },
+    "u42_b64": {
+      "quote": "Staged a Base64-encoded .NET loader in the web application cache, then ran it with Assembly.Load.",
+      "url": "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/"
+    },
+    "u42_encrypt": {
+      "quote": "The ransomware writes each encrypted file to a temporary file (.tmpab, or .tmpac for configuration files) and then renames it with the .sorry extension.",
+      "url": "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/"
+    },
+    "u42_endpoint": {
+      "quote": "On endpoints, monitor w3wp.exe for unexpected vbc.exe compiler invocations, child shells or anomalous file writes indicating post-exploitation persistence.",
+      "url": "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/"
+    },
+    "u42_files_only": {
+      "quote": "Because the whole chain runs in memory inside trusted binaries, detections based on files alone may miss it.",
+      "url": "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/"
+    },
+    "u42_hide": {
+      "quote": "The DLL returns an empty HTTP 200 to NemesIIS-pattern requests that lack the attacker's secret header.",
+      "url": "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/"
+    },
+    "u42_inline": {
+      "quote": "The loader starts MSBuild.exe with a project file containing an inline C# task.",
+      "url": "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/"
+    },
+    "u42_ioc": {
+      "quote": "Table 1. Indicators associated with Sorry ransomware delivered through NemesIIS.",
+      "url": "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/"
+    },
+    "u42_logs": {
+      "quote": "Because exploitation succeeds even when IIS logs an HTTP 500 error, threat hunters should audit web logs for overlong URIs containing multi-dot traversals (/.../), cookieless session tokens (/(X(...))/) and encoded Unicode delimiters targeting WinSxS paths.",
+      "url": "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/"
+    },
+    "u42_msbuild": {
+      "quote": "Defenders should treat w3wp.exe starting MSBuild.exe as a high-fidelity sign of compromise, because this parent-child pair has no legitimate use on an IIS or Exchange server.",
+      "url": "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/"
+    },
+    "u42_note": {
+      "quote": "It drops a ransom note named README.md that contains a qTox contact ID.",
+      "url": "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/"
+    },
+    "u42_notprobe": {
+      "quote": "The latter two attackers disabled the exploit path for everyone else without patching; therefore, a server that stops responding to NemesIIS probes is not necessarily patched.",
+      "url": "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/"
+    },
+    "u42_prep": {
+      "quote": "Before encrypting, the ransomware deletes its scheduled task and stops SQL Server and MySQL services to unlock database files.",
+      "url": "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/"
+    },
+    "u42_prestart": {
+      "quote": "A DLL in Temporary ASP.NET Files, listed in that folder's preStartInitList.web, loads on every application pool start.",
+      "url": "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/"
+    },
+    "u42_rename": {
+      "quote": "Used a self-deleting scheduled task to take ownership of the WinSxS folders the exploit depends on and rename default.aspx to defauIt.aspx (capital I).",
+      "url": "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/"
+    },
+    "u42_spread": {
+      "quote": "On Dec. 13, 19 addresses in one /24 range block each sent one or two requests, each guessing a different .NET Framework build.",
+      "url": "https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/"
+    }
+  }
+}

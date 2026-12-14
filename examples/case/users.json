@@ -1,0 +1,18 @@
+[
+  {
+    "Name": "Administrator",
+    "Enabled": true,
+    "SID": {
+      "Value": "S-1-5-21-1111111111-2222222222-3333333333-500"
+    },
+    "PasswordLastSet": "/Date(1741000000000)/"
+  },
+  {
+    "Name": "nmsadm",
+    "Enabled": true,
+    "SID": {
+      "Value": "S-1-5-21-1111111111-2222222222-3333333333-1009"
+    },
+    "PasswordLastSet": "/Date(1797062681000)/"
+  }
+]

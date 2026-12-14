@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it using these metadata.
+type: software
+title: nemesiis-sweep
+abstract: >-
+  Offline post-exploitation sweep for NemesIIS (CVE-2026-142748) on artefacts copied from an IIS
+  or Exchange server, written after Palo Alto Networks Unit 42's December 12 and 13, 2026 updates.
+  Reads IIS W3C and HTTPERR logs, Sysmon and Security event exports, a file listing, copied files
+  and local account exports, and reports how the server answered exploit-shaped requests over
+  time (answered, then locked out with 404s, or answered with an empty 200), w3wp.exe process
+  lineage including MSBuild inline tasks, Sorry ransomware files and notes, hidden administrator
+  accounts, look-alike default.aspx renames in WinSxS and ASP.NET compilation-cache persistence.
+  Engineering checklist, not legal advice. Tested on synthetic data only.
+authors:
+  - family-names: Akopian
+    given-names: Art
+    affiliation: Banrox Inc.
+    email: opensource@banrox.com
+    orcid: "https://orcid.org/0009-0005-9105-2459"
+repository-code: https://github.com/BanroxArt/nemesiis-sweep
+license: MIT
+version: 0.1.0
+date-released: 2026-12-14
+keywords:
+  - nemesiis
+  - cve-2026-142748
+  - iis
+  - exchange-server
+  - dfir
+  - incident-response
+  - ransomware
+  - threat-hunting

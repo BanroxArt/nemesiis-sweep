@@ -1,0 +1,121 @@
+nemesiis-sweep 0.1.0  cutoff 2026-12-08T00:00:00Z
+verdict: compromise_likely
+  At least one high finding. Treat the host as compromised and hand it to incident response.
+
+NSW102 high   NemesIIS-pattern request answered 200 or 500 x2
+    where: 198.51.100[.]5 from 192.0.2[.]66  [2026-12-12T07:58:12Z .. 2026-12-12T07:58:13Z]
+    2 pattern request(s) answered 500x2. Unit 42: a 500 does not mean it failed, and check-only scanners prove execution with a 200.
+    > u_ex261212.log:24 /(X(A))/...[x70]/Windows/WinSxS/amd64_example-aspnet/default.aspx
+NSW103 high   exploit path answered, then only 404: lock-out, not proof of a patch x17
+    where: 198.51.100[.]5  [2026-12-12T08:20:00Z .. 2026-12-13T09:07:20Z]
+    pattern requests were answered 500 up to 2026-12-12T07:58:13Z, then 17 in a row got 404 until 2026-12-13T09:07:20Z. Unit 42 saw attackers rename the page the exploit needs so later attempts got 404 on a server that was still unpatched. Confirm the patch from installed updates, not from this change.
+    > u_ex261212.log:25 /(X(A))/...[x70]/Windows/WinSxS/amd64_example-aspnet/default.aspx
+NSW104 high   NemesIIS-pattern request answered with an empty 200
+    where: 198.51.100[.]5 from 192.0.2[.]88  [2026-12-13T11:02:00Z]
+    1 pattern request(s) answered 200 with at most 300 bytes sent. That is what the persistence DLL in Unit 42's cluster 3 does for requests without its secret header.
+    > u_ex261212.log:43 /(X(A))/...[x70]/Windows/WinSxS/amd64_example-aspnet/default.aspx
+NSW200 high   files with the .sorry extension
+    where: c:\program files\microsoft\exchange server\v15\bin  [2026-12-12T07:58:40Z]
+    1 file(s) ending .sorry
+    > C:\Program Files\Microsoft\Exchange Server\V15\Bin\Microsoft.Exchange.Data.dll.sorry
+NSW202 high   Sorry loader or MSBuild staging path
+    where: C:\ProgramData\DeviceHealth_5f3a9c1e0b\project.xml  [2026-12-12T07:58:14Z]
+    MSBuild project (Sorry)
+NSW204 high   look-alike of default.aspx in WinSxS
+    where: C:\Windows\WinSxS\amd64_example-aspnet_b03f5f7f11d50a3a_4.0.15912.0_none_1a2b3c4d5e6f7081\defauIt.aspx  [2026-11-20T10:00:00Z]
+    reads as default.aspx but is not; Unit 42 saw default.aspx renamed to defauIt.aspx (capital I) to shut the exploit path to other attackers
+    > defauIt.aspx (I=U+0049)
+NSW303 high   Base64 text that decodes to a Windows executable
+    where: Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\owa\loader.txt
+    text file whose Base64 decodes to an MZ header inside a web cache or staging folder
+NSW304 high   MSBuild project with an inline task
+    where: ProgramData\DeviceHealth_5f3a9c1e0b\project.xml
+    MSBuild project with an inline task (RoslynCodeTaskFactory) at the Sorry staging path
+NSW400 high   w3wp.exe started MSBuild.exe
+    where: exch01.corp.example events.jsonl:4  [2026-12-12T07:58:15Z]
+    MSBuild.exe started directly by w3wp.exe
+    > MSBuild.exe C:\ProgramData\DeviceHealth_5f3a9c1e0b\project.xml
+NSW407 high   SQL Server or MySQL stopped from a command line
+    where: exch01.corp.example events.jsonl:5  [2026-12-12T07:58:16Z]
+    database service stopped; descends from w3wp.exe
+    > net stop MSSQLSERVER /y
+NSW408 high   local account created or added to Administrators from a command line
+    where: exch01.corp.example events.jsonl:6  [2026-12-12T08:04:41Z]
+    local account or Administrators change; descends from w3wp.exe
+    > net user nmsadm Synthetic-Only-1 /add
+NSW409 high   RDP or WinRM switched on from a command line
+    where: exch01.corp.example events.jsonl:7  [2026-12-12T08:04:42Z]
+    remote access switched on; descends from w3wp.exe
+    > reg add "HKLM\System\CurrentControlSet\Control\Terminal Server" /v fDenyTSConnections /t REG_DWORD /d 0 /f
+NSW414 high   member added to local Administrators on or after the cutoff (4732)
+    where: exch01.corp.example events.jsonl:10  [2026-12-12T08:04:41Z]
+    S-1-5-21-1111111111-2222222222-3333333333-1009 added to Administrators
+    > Administrators
+NSW415 high   published Unit 42 indicator in an event
+    where: exch01.corp.example events.jsonl:6  [2026-12-12T08:04:41Z]
+    indicator(s): nmsadm
+    > net user nmsadm Synthetic-Only-1 /add
+NSW415 high   published Unit 42 indicator in an event
+    where: exch01.corp.example events.jsonl:9  [2026-12-12T08:04:41Z]
+    indicator(s): nmsadm
+    > nmsadm
+NSW500 high   account named nmsadm
+    where: Administrators: nmsadm
+    member of local Administrators
+NSW100 medium NemesIIS-pattern request x20
+    where: 198.51.100[.]5  [2026-12-12T07:58:12Z .. 2026-12-13T11:02:00Z]
+    20 request(s) from 15 address(es) with traits cookieless, multidot, overlong, winsxs; answers 200x1, 404x17, 500x2
+    > u_ex261212.log:26 /(X(A))/...[x70]/Windows/WinSxS/amd64_example-aspnet/default.aspx
+    > 198.51.100[.]77: 5 request(s), 404x5, 2026-12-12T08:20:00Z .. 2026-12-12T12:20:00Z
+    > 192.0.2[.]66: 2 request(s), 500x2, 2026-12-12T07:58:12Z .. 2026-12-12T07:58:13Z
+    > 192.0.2[.]88: 1 request(s), 200x1, 2026-12-13T11:02:00Z
+    > 203.0.113[.]20: 1 request(s), 404x1, 2026-12-13T09:00:00Z
+    > 203.0.113[.]21: 1 request(s), 404x1, 2026-12-13T09:00:40Z
+NSW105 medium pattern requests spread across one /24, one or two per address x12
+    where: 198.51.100[.]5 from 203.0.113[.]0/24  [2026-12-13]
+    12 addresses in 203.0.113[.]0/24 sent one or two pattern requests each on 2026-12-13; answers 404x12
+NSW201 medium .tmpab or .tmpac temporary files
+    where: listing  [2026-12-12T07:58:39Z]
+    1 .tmpab/.tmpac file(s)
+    > C:\Program Files\Microsoft\Exchange Server\V15\Bin\web.config.tmpac
+NSW206 medium preStartInitList.web changed on or after the cutoff
+    where: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\owa\4c1e2a3b\9d8e7f6a\preStartInitList.web  [2026-12-13T13:40:00Z]
+    changed on or after the cutoff; compare the assemblies it lists with the application's own bin folder (copy it and run with --copied to list them)
+NSW209 medium README.md beside .sorry files
+    where: C:\Program Files\Microsoft\Exchange Server\V15\Bin\README.md  [2026-12-12T07:58:41Z]
+    README.md in a folder with .sorry files; copy it and run with --copied to check the hash and qTox ID
+NSW302 medium qTox-style contact ID in a note
+    where: Program Files\Microsoft\Exchange Server\V15\Bin\README.md
+    mentions qTox and carries a 76-hex-digit contact ID
+    > Synthetic ransom note for testing.\nqTox: 0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789AB\n
+NSW401 medium w3wp.exe started a shell
+    where: exch01.corp.example events.jsonl:3  [2026-12-12T07:58:13Z]
+    cmd.exe with parent w3wp.exe
+    > cmd.exe /c whoami & hostname
+NSW406 medium ownership or ACL change on WinSxS
+    where: exch01.corp.example events.jsonl:8  [2026-12-12T08:05:10Z]
+    ownership or permissions changed under WinSxS
+    > takeown /f C:\Windows\WinSxS\amd64_example-aspnet /r /d y
+NSW413 medium local account created on or after the cutoff (4720)
+    where: exch01.corp.example events.jsonl:9  [2026-12-12T08:04:41Z]
+    account nmsadm created
+    > nmsadm
+NSW501 medium enabled local administrator with a password set on or after the cutoff
+    where: local account nmsadm  [2026-12-12T08:04:41Z]
+    password last set 2026-12-12T08:04:41Z; member of Administrators
+NSW207 low    DLL in Temporary ASP.NET Files created on or after the cutoff
+    where: Temporary ASP.NET Files  [2026-12-13T13:39:58Z]
+    1 DLL(s) created on or after 2026-12-08T00:00:00Z. Recompiles after the patch reboot create these too; the useful ones are those named in a changed preStartInitList.web.
+    > C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\owa\4c1e2a3b\9d8e7f6a\assembly\dl3\0a\1b\App_Helper.dll
+NSW402 low    w3wp.exe started a compiler
+    where: exch01.corp.example events.jsonl:2  [2026-12-12T07:58:12Z]
+    vbc.exe with parent w3wp.exe; ASP.NET compiles pages this way too, so read the command line and what follows
+    > vbc.exe /noconfig @C:\Windows\TEMP\abc.cmdline
+NSW305 info   assemblies named in preStartInitList.web
+    where: Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\owa\preStartInitList.web
+    2 assembly-like name(s); compare with the application's bin folder
+    > App_Helper.dll, App_global.asax.x1y2z3
+
+inputs: Administrators members 2, copied directories 1, copied files 4, event files 1, events 10, listed paths 7, listing files 1, local accounts 2, web log files 1, web log lines 41
+
+Whether a server is patched is answered by its installed updates, not by whether it still answers a NemesIIS probe. Unit 42: “The latter two attackers disabled the exploit path for everyone else without patching; therefore, a server that stops responding to NemesIIS probes is not necessarily patched.”

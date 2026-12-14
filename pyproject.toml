@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nemesiis-sweep"
+version = "0.1.0"
+description = "Offline post-exploitation sweep for NemesIIS (CVE-2026-142748) on copied IIS and Exchange artefacts: web log answers over time (lock-outs, empty 200s), w3wp.exe process lineage, Sorry ransomware files, hidden admin accounts and ASP.NET cache persistence. Engineering checklist, not legal advice."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Art Akopian", email = "opensource@banrox.com" }]
+requires-python = ">=3.11"
+dependencies = []
+keywords = ["nemesiis", "cve-2026-142748", "iis", "exchange", "incident-response", "dfir", "ransomware", "threat-hunting"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5", "mypy>=1.10", "hypothesis>=6.100"]
+
+[project.urls]
+Homepage = "https://banrox.com"
+Source = "https://github.com/BanroxArt/nemesiis-sweep"
+
+[project.scripts]
+nemesiis-sweep = "nemesiissweep.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+nemesiissweep = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+# Quotes are kept verbatim, one per line, so they stay greppable against the source.
+"src/nemesiissweep/sources.py" = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["src"]
+strict = true
+warn_unreachable = true

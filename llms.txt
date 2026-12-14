@@ -1,0 +1,24 @@
+# nemesiis-sweep
+
+> Offline Python CLI that sweeps artefacts copied from an IIS or Exchange server for post-exploitation after NemesIIS (CVE-2026-142748): IIS W3C and HTTPERR logs, Sysmon and Security event exports (JSON, JSON lines, CSV, Winlogbeat), a file listing, copied files, and Get-LocalUser / Get-LocalGroupMember exports. Rules come from Palo Alto Networks Unit 42's December 12-13, 2026 updates (Sorry ransomware via w3wp.exe and MSBuild inline tasks, a hidden nmsadm administrator, a defauIt.aspx rename that locks other attackers out, ASP.NET compilation-cache persistence answering exploit requests with empty 200s, spread scanning from one /24) and the CISA alert. Standard library only, Python 3.11+. MIT licence. Built and maintained by Art Akopian, CEO of Banrox. Engineering checklist, not legal advice. Tested on synthetic data only.
+
+## Docs
+
+- [README](README.md): why, artefact collection table, rule tables (NSW100-NSW107, NSW200-NSW209, NSW300-NSW305, NSW400-NSW415, NSW500-NSW502), verdicts, exit codes, limits
+- [Sources](docs/sources.md): Unit 42 NemesIIS brief, CISA alert and KEV, Microsoft Learn pages for IIS logging, W3C fields, MSBuild inline tasks, Sysmon, events 4688/4698/4720/4732 and fDenyTSConnections; the thresholds that are our own
+- [SKILL.md](SKILL.md): when and how an agent should run it
+- [Examples](examples/README.md): a synthetic case and its reports
+- [CHANGELOG](CHANGELOG.md)
+
+## Code
+
+- [src/nemesiissweep/cli.py](src/nemesiissweep/cli.py): `scan`, `rules`, `indicators`, `checklist`; exit codes
+- [src/nemesiissweep/iislog.py](src/nemesiissweep/iislog.py): W3C and HTTPERR parsing, request classification, answers over time (NSW100-NSW107)
+- [src/nemesiissweep/listing.py](src/nemesiissweep/listing.py): file listings (CSV, JSON, bare paths) and NSW200-NSW209
+- [src/nemesiissweep/content.py](src/nemesiissweep/content.py): copied files, Base64 PE, MSBuild inline tasks, ransom notes, preStartInitList.web (NSW300-NSW305)
+- [src/nemesiissweep/events.py](src/nemesiissweep/events.py): event loading, process tree by ProcessGuid or PID and time, NSW400-NSW415
+- [src/nemesiissweep/accounts.py](src/nemesiissweep/accounts.py): local users and administrators (NSW500-NSW502)
+- [src/nemesiissweep/winpath.py](src/nemesiissweep/winpath.py): Windows path handling and look-alike name matching
+- [src/nemesiissweep/indicators.py](src/nemesiissweep/indicators.py): Unit 42 indicators, stored defanged
+- [src/nemesiissweep/report.py](src/nemesiissweep/report.py): verdicts, coverage, text and JSON
+- [src/nemesiissweep/sources.py](src/nemesiissweep/sources.py): sources and verbatim quotes

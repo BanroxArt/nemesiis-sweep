@@ -1,0 +1,7 @@
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <UsingTask TaskName="Noop" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <Task><Code Type="Class" Language="cs"><![CDATA[ /* synthetic placeholder, no code */ ]]></Code></Task>
+  </UsingTask>
+  <Target Name="Build"><Noop /></Target>
+</Project>
